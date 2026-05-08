@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1001600782684",
+    "project_id": "bizstock-d15ae",
+    "storage_bucket": "bizstock-d15ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1001600782684:android:b9bab3fe6dd72e759d3199",
+        "android_client_info": {
+          "package_name": "com.example.bizstock"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAj3QutTOVNXYDUjKn8vE6GRG0dNFWJDDg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
