@@ -10,6 +10,7 @@ data class Product(
     val name: String = "",
     val quantity: Int = 0,
     val price: Double = 0.0,
+    val buyingPrice: Double = 0.0, // Added to calculate profit/loss
     val lowStockThreshold: Int = 5,
     val imageUrl: String = ""
 )

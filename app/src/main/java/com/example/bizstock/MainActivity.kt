@@ -166,11 +166,26 @@ fun MainAppScreen(
                 label = "screen_transition"
             ) { screen ->
                 when (screen) {
-                    Screen.DASHBOARD -> AnalyticsScreen(allSales, products)
+                    Screen.DASHBOARD -> AnalyticsScreen(
+                        allSales = allSales, 
+                        allProducts = products,
+                        onNavigateToFinancials = { currentScreen = Screen.FINANCIAL_INSIGHTS },
+                        onNavigateToSales = { currentScreen = Screen.SALES },
+                        onNavigateToInventory = { currentScreen = Screen.INVENTORY },
+                        onNavigateToLowStock = { currentScreen = Screen.LOW_STOCK }
+                    )
                     Screen.PRODUCTS -> ManageProductsScreen(viewModel)
                     Screen.INVENTORY -> InventoryListScreen(viewModel)
                     Screen.SALES -> SalesHistoryScreen(allSales, products)
                     Screen.SETTINGS -> SettingsScreen(viewModel, isDarkMode, onDarkModeChange, onLogout)
+                    Screen.FINANCIAL_INSIGHTS -> FinancialInsightsScreen(allSales, products) {
+                        currentScreen = Screen.DASHBOARD
+                    }
+                    Screen.LOW_STOCK -> LowStockScreen(
+                        products = products,
+                        onRestock = { viewModel.updateProduct(it) },
+                        onBack = { currentScreen = Screen.DASHBOARD }
+                    )
                 }
             }
         }

@@ -194,16 +194,32 @@ class AuthViewModel : ViewModel() {
 
     fun deleteProduct(product: Product) {
         val uid = auth.currentUser?.uid ?: return
+        
+        // 1. Delete the product
         db.collection("users").document(uid).collection("products").document(product.id).delete()
+        
+        // 2. Cleanup: Delete all sales associated with this product
+        db.collection("users").document(uid).collection("sales")
+            .whereEqualTo("productId", product.id)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                for (doc in snapshot.documents) {
+                    doc.reference.delete()
+                }
+                Log.d("AuthViewModel", "Cleaned up ${snapshot.size()} sales for deleted product")
+            }
     }
 
-    fun recordSale(product: Product, quantity: Int) {
+    fun recordSale(product: Product, quantity: Int, customUnitPrice: Double? = null) {
         val uid = auth.currentUser?.uid ?: return
+        val finalUnitPrice = customUnitPrice ?: product.price
         val sale = Sale(
             userId = uid,
             productId = product.id,
+            productName = product.name, // Store name at time of sale
             quantitySold = quantity,
-            totalPrice = quantity * product.price,
+            totalPrice = quantity * finalUnitPrice,
+            unitCost = product.buyingPrice,
             date = System.currentTimeMillis()
         )
         db.collection("users").document(uid).collection("sales").add(sale)

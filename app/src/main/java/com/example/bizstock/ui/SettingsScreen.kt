@@ -42,6 +42,9 @@ fun SettingsScreen(
     var newPassword by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+    
+    var showSwitchUserDialog by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -54,6 +57,59 @@ fun SettingsScreen(
                 Log.d("SettingsScreen", "Profile update result: success=$success, msg=$msg")
             }
         } ?: Log.w("SettingsScreen", "Gallery picker returned null URI")
+    }
+
+    if (showSwitchUserDialog) {
+        AlertDialog(
+            onDismissRequest = { showSwitchUserDialog = false },
+            title = { Text("Switch Account?") },
+            text = { Text("You will be returned to the login screen to access another BizStock account.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSwitchUserDialog = false
+                        onLogout()
+                    }
+                ) {
+                    Text("Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSwitchUserDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        )
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Sign Out?") },
+            text = { Text("Are you sure you want to log out of your BizStock account?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        onLogout()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Sign Out")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        )
     }
 
     Box(
@@ -83,7 +139,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Profile Card
+            // Profile Overview Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -143,28 +199,16 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            SettingsGroup(title = "Appearance") {
-                SettingsToggleItem(
-                    title = "Dark Mode",
-                    subtitle = "Switch between light and dark themes",
-                    icon = Icons.Default.DarkMode,
-                    checked = isDarkMode,
-                    onCheckedChange = onDarkModeChange
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsGroup(title = "Account Security") {
+            SettingsGroup(title = "Account Management") {
                 SettingsActionItem(
-                    title = "Change Username",
+                    title = "Edit Profile Name",
                     icon = Icons.Default.Badge,
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) {
                         OutlinedTextField(
                             value = username,
                             onValueChange = { username = it },
-                            label = { Text("New Username") },
+                            label = { Text("Display Name") },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             singleLine = true
@@ -180,7 +224,7 @@ fun SettingsScreen(
                             modifier = Modifier.align(Alignment.End),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Update")
+                            Text("Save Changes")
                         }
                     }
                 }
@@ -188,7 +232,7 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 
                 SettingsActionItem(
-                    title = "Update Password",
+                    title = "Change Password",
                     icon = Icons.Default.LockReset,
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)) {
@@ -211,16 +255,36 @@ fun SettingsScreen(
                             modifier = Modifier.align(Alignment.End),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Text("Change Password")
+                            Text("Update Password")
                         }
                     }
                 }
+
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                SettingsActionItemSimple(
+                    title = "Switch User",
+                    icon = Icons.Default.SwitchAccount,
+                    onClick = { showSwitchUserDialog = true }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            SettingsGroup(title = "Appearance") {
+                SettingsToggleItem(
+                    title = "Dark Mode",
+                    subtitle = "Switch between light and dark themes",
+                    icon = Icons.Default.DarkMode,
+                    checked = isDarkMode,
+                    onCheckedChange = onDarkModeChange
+                )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
             OutlinedButton(
-                onClick = onLogout,
+                onClick = { showLogoutDialog = true },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -330,6 +394,39 @@ fun SettingsToggleItem(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary
             )
+        )
+    }
+}
+
+@Composable
+fun SettingsActionItemSimple(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.size(40.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
         )
     }
 }

@@ -35,6 +35,7 @@ fun ManageProductsScreen(viewModel: AuthViewModel) {
     var name by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var buyingPrice by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var isUploading by remember { mutableStateOf(false) }
     
@@ -152,25 +153,38 @@ fun ManageProductsScreen(viewModel: AuthViewModel) {
                     
                     Row(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
-                            value = quantity,
-                            onValueChange = { quantity = it },
-                            label = { Text("Stock Qty") },
-                            placeholder = { Text("0") },
+                            value = price,
+                            onValueChange = { price = it },
+                            label = { Text("Selling Price") },
+                            placeholder = { Text("0.00") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         OutlinedTextField(
-                            value = price,
-                            onValueChange = { price = it },
-                            label = { Text("Price (KES)") },
+                            value = buyingPrice,
+                            onValueChange = { buyingPrice = it },
+                            label = { Text("Buying Price") },
                             placeholder = { Text("0.00") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             singleLine = true
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = quantity,
+                        onValueChange = { quantity = it },
+                        label = { Text("Initial Stock Quantity") },
+                        placeholder = { Text("0") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                    )
 
                     Spacer(modifier = Modifier.height(40.dp))
                     
@@ -182,6 +196,7 @@ fun ManageProductsScreen(viewModel: AuthViewModel) {
                             }
                             val q = quantity.toIntOrNull() ?: return@Button
                             val p = price.toDoubleOrNull() ?: return@Button
+                            val bp = buyingPrice.toDoubleOrNull() ?: 0.0
                             
                             scope.launch {
                                 isUploading = true
@@ -189,28 +204,20 @@ fun ManageProductsScreen(viewModel: AuthViewModel) {
                                 if (selectedImageUri != null) {
                                     Log.d("ManageProducts", "Attempting Cloudinary upload for URI: $selectedImageUri")
                                     imageUrl = ImageUtils.uploadToCloudinary(selectedImageUri!!, context) ?: ""
-                                    
-                                    if (imageUrl.isEmpty()) {
-                                        Log.e("ManageProducts", "Image upload failed - product will be saved without image")
-                                    } else {
-                                        Log.d("ManageProducts", "Cloudinary upload success: $imageUrl")
-                                    }
-                                } else {
-                                    Log.i("ManageProducts", "No image selected, saving product as text-only")
                                 }
                                 
                                 val product = Product(
                                     name = name, 
                                     quantity = q, 
                                     price = p,
+                                    buyingPrice = bp,
                                     imageUrl = imageUrl
                                 )
                                 
-                                Log.d("ManageProducts", "Sending product to ViewModel: $product")
                                 viewModel.addProduct(product)
                                 
                                 // Reset form state
-                                name = ""; quantity = ""; price = ""; selectedImageUri = null
+                                name = ""; quantity = ""; price = ""; buyingPrice = ""; selectedImageUri = null
                                 isUploading = false
                             }
                         },

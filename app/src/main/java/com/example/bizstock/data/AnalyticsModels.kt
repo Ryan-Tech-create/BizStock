@@ -1,7 +1,7 @@
 package com.example.bizstock.data
 
 enum class Screen {
-    DASHBOARD, PRODUCTS, INVENTORY, SALES, SETTINGS
+    DASHBOARD, PRODUCTS, INVENTORY, SALES, SETTINGS, FINANCIAL_INSIGHTS, LOW_STOCK
 }
 
 enum class TimeRange {

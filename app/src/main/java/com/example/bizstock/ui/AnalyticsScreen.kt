@@ -20,25 +20,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.example.bizstock.data.DailySales
-import com.example.bizstock.data.Product
-import com.example.bizstock.data.Sale
-import com.example.bizstock.data.TimeRange
-import com.example.bizstock.data.TopProduct
-import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.data.LineData
-import com.github.mikephil.charting.data.LineDataSet
-import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
+import com.example.bizstock.data.*
 import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
 fun AnalyticsScreen(
     allSales: List<Sale>,
-    allProducts: List<Product>
+    allProducts: List<Product>,
+    onNavigateToFinancials: () -> Unit,
+    onNavigateToSales: () -> Unit,
+    onNavigateToInventory: () -> Unit,
+    onNavigateToLowStock: () -> Unit
 ) {
     var selectedRange by remember { mutableStateOf(TimeRange.WEEK) }
 
@@ -75,13 +68,13 @@ fun AnalyticsScreen(
                 .padding(24.dp)
         ) {
             Text(
-                "Analytics",
+                "Business Insights",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                "Track your business performance",
+                "Track your operational performance",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -91,7 +84,11 @@ fun AnalyticsScreen(
             DashboardSection(
                 products = allProducts,
                 todayRevenue = todayRevenue,
-                todaySalesCount = todaySalesCount
+                todaySalesCount = todaySalesCount,
+                onRevenueClick = onNavigateToFinancials,
+                onSalesClick = onNavigateToSales,
+                onInventoryClick = onNavigateToInventory,
+                onLowStockClick = onNavigateToLowStock
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -229,23 +226,6 @@ fun AnalyticsScreen(
     }
 }
 
-@Composable
-fun RangeButton(text: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        color = if (selected) MaterialTheme.colorScheme.primary else ComposeColor.Transparent,
-        shape = RoundedCornerShape(8.dp),
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-        )
-    }
-}
-
 val weekDays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 fun groupWeeklySales(sales: List<Sale>): List<DailySales> {
@@ -268,140 +248,3 @@ fun groupMonthlySales(sales: List<Sale>): List<DailySales> {
     }
 }
 
-@Composable
-fun SalesChart(sales: List<DailySales>) {
-    val entries = remember(sales) {
-        sales.mapIndexed { index, sale -> Entry(index.toFloat(), sale.total.toFloat()) }
-    }
-    val labels = remember(sales) { sales.map { it.day } }
-    
-    val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
-    val outlineColor = MaterialTheme.colorScheme.outline.toArgb()
-    val isDark = !MaterialTheme.colorScheme.surface.toArgb().let { 
-        val r = (it shr 16) and 0xFF
-        val g = (it shr 8) and 0xFF
-        val b = it and 0xFF
-        (0.299 * r + 0.587 * g + 0.114 * b) > 128
-    }
-
-    var targetAlpha by remember { mutableStateOf(0f) }
-    val animatedAlpha by animateFloatAsState(
-        targetValue = targetAlpha,
-        animationSpec = tween(durationMillis = 800),
-        label = "chartAlpha"
-    )
-
-    LaunchedEffect(sales) {
-        targetAlpha = 1f
-    }
-
-    AndroidView(
-        factory = { context ->
-            LineChart(context).apply {
-                setupChart(this, primaryColor, onSurfaceColor, outlineColor)
-            }
-        },
-        update = { chart ->
-            updateChartData(chart, entries, labels, primaryColor, onSurfaceColor, outlineColor)
-        },
-        modifier = Modifier
-            .fillMaxSize()
-            .alpha(animatedAlpha)
-    )
-}
-
-private fun setupChart(chart: LineChart, primaryColor: Int, textColor: Int, gridColor: Int) {
-    chart.apply {
-        description.isEnabled = false
-        legend.isEnabled = false
-        setTouchEnabled(true)
-        setPinchZoom(true)
-        setDrawGridBackground(false)
-        extraBottomOffset = 15f
-        extraTopOffset = 30f
-        
-        // Remove borders
-        setDrawBorders(false)
-
-        xAxis.apply {
-            position = XAxis.XAxisPosition.BOTTOM
-            setDrawGridLines(false)
-            this.textColor = textColor
-            axisLineColor = Color.TRANSPARENT
-            granularity = 1f
-            yOffset = 10f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-
-        axisLeft.apply {
-            setDrawGridLines(true)
-            this.gridColor = (gridColor and 0x00FFFFFF) or 0x1A000000 
-            this.textColor = textColor
-            axisLineColor = Color.TRANSPARENT
-            xOffset = 10f
-            setLabelCount(5, true)
-            axisMinimum = 0f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-
-        axisRight.isEnabled = false
-        animateX(1200)
-    }
-}
-
-private fun updateChartData(
-    chart: LineChart,
-    entries: List<Entry>,
-    labels: List<String>,
-    primaryColor: Int,
-    textColor: Int,
-    gridColor: Int
-) {
-    val dataSet = LineDataSet(entries, "Revenue").apply {
-        color = primaryColor
-        setCircleColor(primaryColor)
-        lineWidth = 3.5f
-        circleRadius = 5f
-        setDrawCircleHole(true)
-        circleHoleColor = Color.WHITE
-        circleHoleRadius = 2.5f
-        valueTextColor = textColor
-        valueTextSize = 10f
-        setDrawFilled(true)
-        
-        // Premium Gradient Fill
-        fillDrawable = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf((primaryColor and 0x00FFFFFF) or 0x4D000000, 0x00FFFFFF)
-        )
-        
-        mode = LineDataSet.Mode.HORIZONTAL_BEZIER
-        setDrawValues(true)
-        valueTextSize = 9f
-        valueTextColor = textColor
-        
-        // Format values as KES amounts
-        valueFormatter = object : com.github.mikephil.charting.formatter.ValueFormatter() {
-            override fun getFormattedValue(value: Float): String {
-                return if (value > 0) "KES ${String.format(Locale.getDefault(), "%.0f", value)}" else ""
-            }
-        }
-        
-        // Smooth shadow
-        setDrawHorizontalHighlightIndicator(false)
-        setDrawVerticalHighlightIndicator(true)
-        highLightColor = primaryColor
-    }
-
-    chart.apply {
-        xAxis.valueFormatter = IndexAxisValueFormatter(labels)
-        xAxis.textColor = (textColor and 0x00FFFFFF) or 0x77000000.toInt() // Subtle text
-        axisLeft.textColor = (textColor and 0x00FFFFFF) or 0x77000000.toInt()
-        axisLeft.gridColor = (gridColor and 0x00FFFFFF) or 0x1A000000
-        
-        data = LineData(dataSet)
-        notifyDataSetChanged()
-        invalidate()
-    }
-}
